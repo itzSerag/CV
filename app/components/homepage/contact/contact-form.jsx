@@ -3,18 +3,19 @@
 import { isValidEmail } from '@/utils/check-email';
 import emailjs from '@emailjs/browser';
 import axios from 'axios';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import ReCAPTCHA from 'react-google-recaptcha';
 import { TbMailForward } from "react-icons/tb";
 import { toast } from 'react-toastify';
 
-function ContactForm() {
+function ContactForm({ siteKey }) {
   const [input, setInput] = useState({
     name: '',
     email: '',
     message: '',
   });
   const [captcha, setCaptcha] = useState(null);
+  const captchaRef = useRef(null);
   const [error, setError] = useState({
     email: false,
     required: false,
@@ -27,21 +28,6 @@ function ContactForm() {
   };
 
   const handleSendMail = async (e) => {
-    if (!captcha) {
-      toast.error('Please complete the captcha!');
-      return;
-    } else {
-      const res = await axios.post(`${process.env.NEXT_PUBLIC_APP_URL}/api/google`, {
-        token: captcha
-      });
-
-      setCaptcha(null);
-      if (!res.data.success) {
-        toast.error('Captcha verification failed!');
-        return;
-      };
-    };
-
     e.preventDefault();
     if (!input.email || !input.message || !input.name) {
       setError({ ...error, required: true });
@@ -49,8 +35,26 @@ function ContactForm() {
     } else if (error.email) {
       return;
     } else {
-      setError({  ...error, required: false });
-    };
+      setError({ ...error, required: false });
+    }
+
+    if (!captcha) {
+      toast.error('Please complete the captcha!');
+      return;
+    }
+    try {
+      const res = await axios.post('/api/google', { token: captcha });
+      if (!res.data.success) {
+        toast.error('Captcha verification failed!');
+        return;
+      }
+    } catch {
+      toast.error('Captcha verification failed! Please try again.');
+      return;
+    } finally {
+      setCaptcha(null);
+      captchaRef.current?.reset();
+    }
 
     const serviceID = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID;
     const templateID = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID;
@@ -129,8 +133,10 @@ function ContactForm() {
           </div>
           
           <ReCAPTCHA
-            sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY}
+            ref={captchaRef}
+            sitekey={siteKey}
             onChange={(code) => setCaptcha(code)}
+            onExpired={() => setCaptcha(null)}
           />
           <div className="flex flex-col items-center gap-2">
             {error.required &&

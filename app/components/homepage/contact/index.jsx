@@ -12,10 +12,12 @@ import ContactForm from './contact-form';
 function ContactSection() {
   // Keep the portfolio accessible when a hosting environment has not been configured.
   // Do not expose the form without its CAPTCHA verification and email settings.
+  const useNewCaptcha = Boolean(process.env.RECAPTCHA_SITE_KEY || process.env.RECAPTCHA_SECRET_KEY);
+  const siteKey = useNewCaptcha ? process.env.RECAPTCHA_SITE_KEY : process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
+  const secretKey = useNewCaptcha ? process.env.RECAPTCHA_SECRET_KEY : process.env.NEXT_PUBLIC_RECAPTCHA_SECRET_KEY;
   const isContactFormConfigured = Boolean(
-    process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY &&
-    process.env.NEXT_PUBLIC_RECAPTCHA_SECRET_KEY &&
-    process.env.NEXT_PUBLIC_APP_URL &&
+    siteKey &&
+    secretKey &&
     process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID &&
     process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID &&
     process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY
@@ -31,7 +33,7 @@ function ContactSection() {
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-center">
         {isContactFormConfigured ? (
-          <ContactForm />
+          <ContactForm siteKey={siteKey} />
         ) : (
           <div className="max-w-3xl text-white rounded-lg border border-[#464c6a] p-3 lg:p-5">
             <p className="font-medium mb-5 text-[#16f2b3] text-xl uppercase">Contact with me</p>
