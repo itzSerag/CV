@@ -15,12 +15,22 @@ function ContactSection() {
   const useNewCaptcha = Boolean(process.env.RECAPTCHA_SITE_KEY || process.env.RECAPTCHA_SECRET_KEY);
   const siteKey = useNewCaptcha ? process.env.RECAPTCHA_SITE_KEY : process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
   const secretKey = useNewCaptcha ? process.env.RECAPTCHA_SECRET_KEY : process.env.NEXT_PUBLIC_RECAPTCHA_SECRET_KEY;
+  const portfolioEmailConfig = {
+    serviceId: process.env.NEXT_PUBLIC_PORTFOLIO_EMAILJS_SERVICE_ID,
+    templateId: process.env.NEXT_PUBLIC_PORTFOLIO_EMAILJS_TEMPLATE_ID,
+    publicKey: process.env.NEXT_PUBLIC_PORTFOLIO_EMAILJS_PUBLIC_KEY,
+  };
+  const legacyEmailConfig = {
+    serviceId: process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID,
+    templateId: process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID,
+    publicKey: process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY,
+  };
+  // Keep credentials from the same EmailJS account together.
+  const emailConfig = Object.values(portfolioEmailConfig).some(Boolean)
+    ? portfolioEmailConfig
+    : legacyEmailConfig;
   const isContactFormConfigured = Boolean(
-    siteKey &&
-    secretKey &&
-    process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID &&
-    process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID &&
-    process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY
+    siteKey && secretKey && Object.values(emailConfig).every(Boolean)
   );
 
   return (
@@ -33,7 +43,7 @@ function ContactSection() {
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-center">
         {isContactFormConfigured ? (
-          <ContactForm siteKey={siteKey} />
+          <ContactForm siteKey={siteKey} emailConfig={emailConfig} />
         ) : (
           <div className="max-w-3xl text-white rounded-lg border border-[#464c6a] p-3 lg:p-5">
             <p className="font-medium mb-5 text-[#16f2b3] text-xl uppercase">Contact with me</p>

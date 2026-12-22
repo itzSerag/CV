@@ -8,7 +8,7 @@ import ReCAPTCHA from 'react-google-recaptcha';
 import { TbMailForward } from "react-icons/tb";
 import { toast } from 'react-toastify';
 
-function ContactForm({ siteKey }) {
+function ContactForm({ siteKey, emailConfig }) {
   const [input, setInput] = useState({
     name: '',
     email: '',
@@ -56,12 +56,11 @@ function ContactForm({ siteKey }) {
       captchaRef.current?.reset();
     }
 
-    const serviceID = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID;
-    const templateID = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID;
-    const options = { publicKey: process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY };
+    const { serviceId, templateId, publicKey } = emailConfig;
+    const templateParams = { ...input, time: new Date().toISOString() };
 
     try {
-      const res = await emailjs.send(serviceID, templateID, input, options);
+      const res = await emailjs.send(serviceId, templateId, templateParams, { publicKey });
 
       if (res.status === 200) {
         toast.success('Message sent successfully!!');
